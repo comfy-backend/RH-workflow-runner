@@ -39,6 +39,14 @@ jobs:
         repo: [RH-gen-surface, RH-site-content, RH-llm-gateway, RH-commerce, RH-app-config, RH-comfy-resources, RH-community]
     env:
       GH_PAT: ${{ secrets.GH_PAT }}
+      # R12 (2026-12-03): the auth-gated kind repos (app-config/commerce/
+      # comfy-resources) read the JWT from RH_JWT env-first (tools/refresh.py
+      # read_jwt). The old token expired 2026-11-11 (412 TOKEN_INVALID,
+      # verified on both .ai and .cn; no refresh endpoint exists - re-capture
+      # is owner-login class). Until the fresh token lands (PROVENANCE.md -2
+      # + set this secret), exit-4 is classified ADVISORY below, not red -
+      # the GL_FROZEN doctrine one credential over.
+      RH_JWT: ${{ secrets.RH_JWT }}
     steps:
       - name: Selection gate
         run: |
@@ -55,7 +63,8 @@ jobs:
           git clone --depth 1 "https://beulahkemp:${GH_PAT}@github.com/beulahkemp/${{ matrix.repo }}.git" /tmp/repo
           cd /tmp/repo
           python3 tools/refresh.py; RC=$?
-          echo "refresh rc=$RC (0=no-change 1=changed 2=shape-break 3=incomplete)"
+          echo "refresh rc=$RC (0=no-change 1=changed 2=shape-break 3=incomplete 4=auth)"
+          if [ "$RC" -eq 4 ]; then echo "::warning::AUTH (JWT missing/expired) in ${{ matrix.repo }} - auth-gated families skipped; re-capture: PROVENANCE.md -2 (owner login on runninghub.ai + .cn), then set the RH_JWT secret on this runner repo"; exit 0; fi
           if [ "$RC" -eq 2 ]; then echo "::error::SHAPE BREAK in ${{ matrix.repo }} — an endpoint family changed shape; manual probe round needed"; exit 1; fi
           if [ "$RC" -eq 3 ]; then echo "::error::WALK INCOMPLETE in ${{ matrix.repo }} — retry or investigate"; exit 1; fi
           if [ "$RC" -ne 1 ]; then exit 0; fi
