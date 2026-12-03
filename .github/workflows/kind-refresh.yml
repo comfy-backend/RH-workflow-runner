@@ -62,7 +62,11 @@ jobs:
           export GIT_LFS_SKIP_SMUDGE=1
           git clone --depth 1 "https://beulahkemp:${GH_PAT}@github.com/beulahkemp/${{ matrix.repo }}.git" /tmp/repo
           cd /tmp/repo
-          python3 tools/refresh.py; RC=$?
+          # bash -e trap (R11 lesson): `cmd; RC=$?` dies AT cmd when rc!=0 —
+          # the RC-classification below never runs (exit 4 killed the step
+          # before the advisory branch). Capture with || instead.
+          RC=0
+          python3 tools/refresh.py || RC=$?
           echo "refresh rc=$RC (0=no-change 1=changed 2=shape-break 3=incomplete 4=auth)"
           if [ "$RC" -eq 4 ]; then echo "::warning::AUTH (JWT missing/expired) in ${{ matrix.repo }} - auth-gated families skipped; re-capture: PROVENANCE.md -2 (owner login on runninghub.ai + .cn), then set the RH_JWT secret on this runner repo"; exit 0; fi
           if [ "$RC" -eq 2 ]; then echo "::error::SHAPE BREAK in ${{ matrix.repo }} — an endpoint family changed shape; manual probe round needed"; exit 1; fi
