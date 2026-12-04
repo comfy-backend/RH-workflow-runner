@@ -25,6 +25,10 @@ on:
         description: "KIND_REFRESH_LAND=1 — land staged changes into data/ (R13 canvas tools)"
         required: false
         default: "false"
+      shape_heal:
+        description: "SHAPE_HEAL=1 — audited .cn region-flip heal on shape-break (r13)"
+        required: false
+        default: "false"
 
 permissions:
   contents: write
@@ -46,6 +50,7 @@ jobs:
     env:
       GH_PAT: ${{ secrets.GH_PAT }}
       KIND_REFRESH_LAND: ${{ inputs.land || 'false' }}
+      SHAPE_HEAL: ${{ inputs.shape_heal || 'false' }}
       # R12 (2026-12-03): the auth-gated kind repos (app-config/commerce/
       # comfy-resources) read the JWT from RH_JWT env-first (tools/refresh.py
       # read_jwt). The old token expired 2026-11-11 (412 TOKEN_INVALID,
