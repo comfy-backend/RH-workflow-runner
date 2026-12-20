@@ -8,13 +8,19 @@ name: Kind-repo monthly refresh matrix
 # the monthly envelope check catches red runs; a shape-break means a family endpoint
 # changed and needs a manual probe round).
 #
-# Schedule: 2nd of each month, 03:17 UTC (away from the daily catalog window 09:07 UTC).
+# Schedule: 2nd of each month, 03:17 UTC (away from the daily catalog window 09:07 UTC)
+# PLUS a weekly window Sunday 04:47 UTC (R15, 2026-12-21 — the asset libraries were
+# monthly-only and went ~3 weeks stale between owner walks; the weekly window lands
+# content changes unattended: KIND_REFRESH_LAND defaults true on schedule events,
+# shape_heal stays OFF on schedule so a genuine shape break still goes red, never
+# auto-healed).
 # Manual dispatch also available (refresh_selected input = comma-separated repo names,
 # empty = all).
 
 on:
   schedule:
     - cron: '17 3 2 * *'
+    - cron: '47 4 * * 0'
   workflow_dispatch:
     inputs:
       refresh_selected:
@@ -49,7 +55,9 @@ jobs:
                RH-canvas-characters, RH-canvas-styles, RH-canvas-voices, RH-canvas-animations, RH-canvas-academy, RH-3d-assets]
     env:
       GH_PAT: ${{ secrets.GH_PAT }}
-      KIND_REFRESH_LAND: ${{ inputs.land || 'false' }}
+      # R15: scheduled runs land (the weekly window must land to be useful);
+      # manual dispatches keep the input. Shape heal stays dispatch-only.
+      KIND_REFRESH_LAND: ${{ inputs.land || (github.event_name == 'schedule' && 'true') || 'false' }}
       SHAPE_HEAL: ${{ inputs.shape_heal || 'false' }}
       # R12 (2026-12-03): the auth-gated kind repos (app-config/commerce/
       # comfy-resources) read the JWT from RH_JWT env-first (tools/refresh.py
