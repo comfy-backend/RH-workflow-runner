@@ -67,6 +67,10 @@ jobs:
       # + set this secret), exit-4 is classified ADVISORY below, not red -
       # the GL_FROZEN doctrine one credential over.
       RH_JWT: ${{ secrets.RH_JWT }}
+      # R16: the .ai en_US bearer (unlocks the .ai-gated reference families;
+      # tools opt in env-first). RH_JWT stays .cn-scoped — the kind tools'
+      # domain probe flips to .cn with it (the richer library, R13 doctrine).
+      RH_JWT_AI: ${{ secrets.RH_JWT_AI }}
     steps:
       - name: Selection gate
         run: |
