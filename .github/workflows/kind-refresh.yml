@@ -8,13 +8,19 @@ name: Kind-repo monthly refresh matrix
 # the monthly envelope check catches red runs; a shape-break means a family endpoint
 # changed and needs a manual probe round).
 #
-# Schedule: 2nd of each month, 03:17 UTC (away from the daily catalog window 09:07 UTC).
+# Schedule: 2nd of each month, 03:17 UTC (away from the daily catalog window 09:07 UTC)
+# PLUS a weekly window Sunday 04:47 UTC (R15, 2026-12-21 — the asset libraries were
+# monthly-only and went ~3 weeks stale between owner walks; the weekly window lands
+# content changes unattended: KIND_REFRESH_LAND defaults true on schedule events,
+# shape_heal stays OFF on schedule so a genuine shape break still goes red, never
+# auto-healed).
 # Manual dispatch also available (refresh_selected input = comma-separated repo names,
 # empty = all).
 
 on:
   schedule:
     - cron: '17 3 2 * *'
+    - cron: '47 4 * * 0'
   workflow_dispatch:
     inputs:
       refresh_selected:
@@ -49,7 +55,9 @@ jobs:
                RH-canvas-characters, RH-canvas-styles, RH-canvas-voices, RH-canvas-animations, RH-canvas-academy, RH-3d-assets]
     env:
       GH_PAT: ${{ secrets.GH_PAT }}
-      KIND_REFRESH_LAND: ${{ inputs.land || 'false' }}
+      # R15: scheduled runs land (the weekly window must land to be useful);
+      # manual dispatches keep the input. Shape heal stays dispatch-only.
+      KIND_REFRESH_LAND: ${{ inputs.land || (github.event_name == 'schedule' && 'true') || 'false' }}
       SHAPE_HEAL: ${{ inputs.shape_heal || 'false' }}
       # R12 (2026-12-03): the auth-gated kind repos (app-config/commerce/
       # comfy-resources) read the JWT from RH_JWT env-first (tools/refresh.py
@@ -59,13 +67,16 @@ jobs:
       # + set this secret), exit-4 is classified ADVISORY below, not red -
       # the GL_FROZEN doctrine one credential over.
       RH_JWT: ${{ secrets.RH_JWT }}
-      # R19 (2026-12-23): the dual-surface refresh tools (templates/
-      # compositions/models since R18; styles/animations/skills/characters/
-      # voices/academy/3d-assets/comfy-resources since R19) read the .ai
-      # token from RH_JWT_AI (the R12b scoping law: .ai honors en_US
-      # tokens only; .cn honors both — RH_JWT stays the .cn/estate
-      # default). Without this secret the .ai surface of those repos
-      # exits 4 (advisory) — set it to the SAME value as /home/sync/.jwt-ai.
+      # R16 wiring, r20-merged: the .ai en_US bearer (unlocks the .ai-gated
+      # reference families; tools opt in env-first). The dual-surface refresh
+      # tools (templates/compositions/models since R18; styles/animations/
+      # skills/characters/voices/academy/3d-assets/comfy-resources since R19)
+      # read the .ai token from RH_JWT_AI — the R12b scoping law: .ai honors
+      # en_US tokens only; .cn honors both, so RH_JWT stays the .cn/estate
+      # default (the kind tools' domain probe flips to .cn with it — the
+      # richer library, R13 doctrine). Without this secret the .ai surface
+      # of those repos exits 4 (advisory) — set it to the SAME value as
+      # /home/sync/.jwt-ai.
       RH_JWT_AI: ${{ secrets.RH_JWT_AI }}
     steps:
       - name: Selection gate
