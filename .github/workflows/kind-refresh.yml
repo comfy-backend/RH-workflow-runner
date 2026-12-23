@@ -59,6 +59,14 @@ jobs:
       # + set this secret), exit-4 is classified ADVISORY below, not red -
       # the GL_FROZEN doctrine one credential over.
       RH_JWT: ${{ secrets.RH_JWT }}
+      # R19 (2026-12-23): the dual-surface refresh tools (templates/
+      # compositions/models since R18; styles/animations/skills/characters/
+      # voices/academy/3d-assets/comfy-resources since R19) read the .ai
+      # token from RH_JWT_AI (the R12b scoping law: .ai honors en_US
+      # tokens only; .cn honors both — RH_JWT stays the .cn/estate
+      # default). Without this secret the .ai surface of those repos
+      # exits 4 (advisory) — set it to the SAME value as /home/sync/.jwt-ai.
+      RH_JWT_AI: ${{ secrets.RH_JWT_AI }}
     steps:
       - name: Selection gate
         run: |
