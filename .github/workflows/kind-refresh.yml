@@ -46,7 +46,9 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # R25: 45 -> 90 — the RH-site-content CMS crawl (499 files) was cancelled at
+    # 45 min in matrix runs #16 and #17 (data-green repos finished in minutes).
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -98,6 +100,15 @@ jobs:
           # before the advisory branch). Capture with || instead.
           RC=0
           python3 tools/refresh.py || RC=$?
+          # R25: one retry for exit-3 (transient edge/WAF blips — the Dec-27
+          # skills "API code None" class); a second incomplete stays red.
+          if [ "$RC" -eq 3 ]; then
+            echo "::warning::walk incomplete for ${{ matrix.repo }} — retrying once in 60s"
+            sleep 60
+            rm -rf .refresh-staging
+            RC=0
+            python3 tools/refresh.py || RC=$?
+          fi
           echo "refresh rc=$RC (0=no-change 1=changed 2=shape-break 3=incomplete 4=auth)"
           if [ "$RC" -eq 4 ]; then echo "::warning::AUTH (JWT missing/expired) in ${{ matrix.repo }} - auth-gated families skipped; re-capture: PROVENANCE.md -2 (owner login on runninghub.ai + .cn), then set the RH_JWT secret on this runner repo"; exit 0; fi
           if [ "$RC" -eq 2 ]; then echo "::error::SHAPE BREAK in ${{ matrix.repo }} — an endpoint family changed shape; manual probe round needed"; exit 1; fi
